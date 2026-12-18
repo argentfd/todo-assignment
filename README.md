@@ -12,6 +12,7 @@ A simple two-screen Flutter app for creating, editing, and tracking todos.
 ## Technologies
 
 - Flutter and Dart
+- `material_ui` for Material Design widgets and theming
 - `ChangeNotifier` for app state
 - `shared_preferences` for local storage
 - `flutter_test` for automated tests
