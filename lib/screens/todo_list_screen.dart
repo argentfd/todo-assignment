@@ -74,9 +74,11 @@ class _TodoListScreenState extends State<TodoListScreen> {
                 ? 'Switch to light mode'
                 : 'Switch to dark mode',
             onPressed: controller.toggleTheme,
-            icon: Icon(controller.isDarkMode
-                ? Icons.light_mode_rounded
-                : Icons.dark_mode_rounded),
+            icon: Icon(
+              controller.isDarkMode
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
+            ),
           ),
         ],
       ),
@@ -98,8 +100,7 @@ class _TodoListScreenState extends State<TodoListScreen> {
                 );
               },
             ),
-            if (_todos.isEmpty)
-              _EmptyState(onAdd: () => _openTodo(context)),
+            if (_todos.isEmpty) _EmptyState(onAdd: () => _openTodo(context)),
           ],
         ),
       ),
@@ -137,9 +138,8 @@ class _TodoListScreenState extends State<TodoListScreen> {
   }
 
   Future<void> _openTodo(BuildContext context, [String? id]) async {
-    await Navigator.of(context).pushNamed<void>(
-      id == null ? '/todo/new' : '/todo/$id',
-    );
+    await Navigator.of(context)
+        .pushNamed<void>(id == null ? '/todo/new' : '/todo/$id');
   }
 
   Future<void> _deleteTodo(BuildContext context, Todo todo) async {

@@ -62,14 +62,16 @@ class TodoController extends ChangeNotifier {
       throw ArgumentError.value(title, 'title', 'A todo title is required.');
     }
     _todos = _todos
-        .map((todo) => todo.id == id
-            ? todo.copyWith(
-                title: normalizedTitle,
-                note: note.trim(),
-                dueDate: dueDate,
-                clearDueDate: dueDate == null,
-              )
-            : todo)
+        .map(
+          (todo) => todo.id == id
+              ? todo.copyWith(
+                  title: normalizedTitle,
+                  note: note.trim(),
+                  dueDate: dueDate,
+                  clearDueDate: dueDate == null,
+                )
+              : todo,
+        )
         .toList();
     notifyListeners();
     await _persistTodos();
@@ -83,8 +85,9 @@ class TodoController extends ChangeNotifier {
 
   Future<void> toggleTodoDone(String id) async {
     _todos = _todos
-        .map((todo) =>
-            todo.id == id ? todo.copyWith(isDone: !todo.isDone) : todo)
+        .map(
+          (todo) => todo.id == id ? todo.copyWith(isDone: !todo.isDone) : todo,
+        )
         .toList();
     notifyListeners();
     await _persistTodos();

@@ -34,10 +34,8 @@ class TodoApp extends StatelessWidget {
           if (segments.length == 2 && segments.first == 'todo') {
             final id = segments[1] == 'new' ? null : segments[1];
             return MaterialPageRoute<void>(
-              builder: (_) => TodoDetailScreen(
-                controller: controller,
-                todoId: id,
-              ),
+              builder: (_) =>
+                  TodoDetailScreen(controller: controller, todoId: id),
               settings: settings,
             );
           }

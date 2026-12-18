@@ -4,11 +4,7 @@ import '../controllers/todo_controller.dart';
 import '../models/todo.dart';
 
 class TodoDetailScreen extends StatefulWidget {
-  const TodoDetailScreen({
-    super.key,
-    required this.controller,
-    this.todoId,
-  });
+  const TodoDetailScreen({super.key, required this.controller, this.todoId});
 
   final TodoController controller;
   final String? todoId;

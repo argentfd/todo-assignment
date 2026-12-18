@@ -27,8 +27,7 @@ class TodoItem extends StatelessWidget {
             Checkbox(
               value: todo.isDone,
               onChanged: (_) => onToggle(),
-              semanticLabel:
-                  todo.isDone ? 'Mark incomplete' : 'Mark completed',
+              semanticLabel: todo.isDone ? 'Mark incomplete' : 'Mark completed',
             ),
             Expanded(
               child: InkWell(
@@ -41,9 +40,7 @@ class TodoItem extends StatelessWidget {
                     children: [
                       AnimatedDefaultTextStyle(
                         duration: const Duration(milliseconds: 200),
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium!
+                        style: Theme.of(context).textTheme.titleMedium!
                             .copyWith(
                               color: todo.isDone
                                   ? colors.onSurfaceVariant
@@ -58,12 +55,8 @@ class TodoItem extends StatelessWidget {
                         const SizedBox(height: 5),
                         Text(
                           'Due ${_formatDate(todo.dueDate!)}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colors.onSurfaceVariant),
                         ),
                       ],
                     ],

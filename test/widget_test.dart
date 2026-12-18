@@ -36,9 +36,9 @@ void main() {
     await tester.tap(find.text('Add your first todo'));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Save todo'),
-      ).onPressed,
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save todo'))
+          .onPressed,
       isNull,
     );
 
@@ -54,8 +54,9 @@ void main() {
     expect(find.textContaining('Due '), findsOneWidget);
   });
 
-  testWidgets('opens an existing todo, completes it, and deletes it',
-      (tester) async {
+  testWidgets('opens an existing todo, completes it, and deletes it', (
+    tester,
+  ) async {
     final repository = MemoryTodoRepository();
     final controller = TodoController(repository);
     await controller.load();

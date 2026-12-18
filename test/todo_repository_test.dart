@@ -37,7 +37,7 @@ void main() {
     await preferences.setString(
       'todo_tasks_v1',
       '[{"id":"old-1","title":"Old task","description":"An old note",'
-      '"isCompleted":true,"createdAt":"2026-12-18T00:00:00.000"}]',
+          '"isCompleted":true,"createdAt":"2026-12-18T00:00:00.000"}]',
     );
 
     final loadedTodos = await repository.loadTasks();
