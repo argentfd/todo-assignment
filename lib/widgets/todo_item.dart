@@ -40,22 +40,24 @@ class TodoItem extends StatelessWidget {
                     children: [
                       AnimatedDefaultTextStyle(
                         duration: const Duration(milliseconds: 200),
-                        style: Theme.of(context).textTheme.titleMedium!
-                            .copyWith(
-                              color: todo.isDone
-                                  ? colors.onSurfaceVariant
-                                  : colors.onSurface,
-                              decoration: todo.isDone
-                                  ? TextDecoration.lineThrough
-                                  : TextDecoration.none,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium!.copyWith(
+                                  color: todo.isDone
+                                      ? colors.onSurfaceVariant
+                                      : colors.onSurface,
+                                  decoration: todo.isDone
+                                      ? TextDecoration.lineThrough
+                                      : TextDecoration.none,
+                                ),
                         child: Text(todo.title),
                       ),
                       if (todo.dueDate != null) ...[
                         const SizedBox(height: 5),
                         Text(
                           'Due ${_formatDate(todo.dueDate!)}',
-                          style: Theme.of(context).textTheme.bodySmall
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
                               ?.copyWith(color: colors.onSurfaceVariant),
                         ),
                       ],
