@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/todo_task.dart';
+import '../models/todo.dart';
 
 abstract interface class TodoRepository {
-  Future<List<TodoTask>> loadTasks();
-  Future<void> saveTasks(List<TodoTask> tasks);
+  Future<List<Todo>> loadTasks();
+  Future<void> saveTasks(List<Todo> todos);
   Future<bool> loadDarkMode();
   Future<void> saveDarkMode(bool isDarkMode);
 }
@@ -19,13 +19,13 @@ class SharedPreferencesTodoRepository implements TodoRepository {
   final SharedPreferences _preferences;
 
   @override
-  Future<List<TodoTask>> loadTasks() async {
+  Future<List<Todo>> loadTasks() async {
     final raw = _preferences.getString(_tasksKey);
     if (raw == null || raw.isEmpty) return [];
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
       return decoded
-          .map((item) => TodoTask.fromJson(item as Map<String, Object?>))
+          .map((item) => Todo.fromJson(item as Map<String, Object?>))
           .toList();
     } on FormatException {
       return [];
@@ -35,10 +35,10 @@ class SharedPreferencesTodoRepository implements TodoRepository {
   }
 
   @override
-  Future<void> saveTasks(List<TodoTask> tasks) async {
+  Future<void> saveTasks(List<Todo> todos) async {
     await _preferences.setString(
       _tasksKey,
-      jsonEncode(tasks.map((task) => task.toJson()).toList()),
+      jsonEncode(todos.map((todo) => todo.toJson()).toList()),
     );
   }
 

@@ -1,93 +1,93 @@
 import 'package:flutter/foundation.dart';
 
 import '../data/todo_repository.dart';
-import '../models/todo_task.dart';
+import '../models/todo.dart';
 
 class TodoController extends ChangeNotifier {
   TodoController(this._repository);
 
   final TodoRepository _repository;
-  List<TodoTask> _tasks = [];
+  List<Todo> _todos = [];
   bool _isDarkMode = false;
 
-  List<TodoTask> get tasks => List.unmodifiable(_tasks);
+  List<Todo> get todos => List.unmodifiable(_todos);
   bool get isDarkMode => _isDarkMode;
-  int get pendingCount => _tasks.where((task) => !task.isCompleted).length;
-  int get completedCount => _tasks.where((task) => task.isCompleted).length;
+  int get pendingCount => _todos.where((todo) => !todo.isDone).length;
+  int get completedCount => _todos.where((todo) => todo.isDone).length;
+
+  Todo? findTodo(String id) {
+    for (final todo in _todos) {
+      if (todo.id == id) return todo;
+    }
+    return null;
+  }
 
   Future<void> load() async {
-    _tasks = await _repository.loadTasks();
+    _todos = await _repository.loadTasks();
     _isDarkMode = await _repository.loadDarkMode();
-    _sortTasks();
+    _sortTodos();
     notifyListeners();
   }
 
-  Future<void> addTask({required String title, String description = ''}) async {
-    final normalizedTitle = title.trim();
-    if (normalizedTitle.isEmpty) {
-      throw ArgumentError.value(title, 'title', 'A task title is required.');
-    }
-    final now = DateTime.now();
-    _tasks = [
-      TodoTask(
-        id: now.microsecondsSinceEpoch.toString(),
-        title: normalizedTitle,
-        description: description.trim(),
-        createdAt: now,
-      ),
-      ..._tasks,
-    ];
-    notifyListeners();
-    await _persistTasks();
-  }
-
-  Future<void> updateTask(
-    String id, {
+  Future<void> addTodo({
     required String title,
-    String description = '',
+    String note = '',
+    DateTime? dueDate,
   }) async {
     final normalizedTitle = title.trim();
     if (normalizedTitle.isEmpty) {
-      throw ArgumentError.value(title, 'title', 'A task title is required.');
+      throw ArgumentError.value(title, 'title', 'A todo title is required.');
     }
-    _tasks = _tasks
-        .map((task) => task.id == id
-            ? task.copyWith(
+    _todos = [
+      Todo(
+        id: _createId(),
+        title: normalizedTitle,
+        note: note.trim(),
+        dueDate: dueDate,
+      ),
+      ..._todos,
+    ];
+    notifyListeners();
+    await _persistTodos();
+  }
+
+  Future<void> updateTodo(
+    String id, {
+    required String title,
+    String note = '',
+    DateTime? dueDate,
+  }) async {
+    final normalizedTitle = title.trim();
+    if (normalizedTitle.isEmpty) {
+      throw ArgumentError.value(title, 'title', 'A todo title is required.');
+    }
+    _todos = _todos
+        .map((todo) => todo.id == id
+            ? todo.copyWith(
                 title: normalizedTitle,
-                description: description.trim(),
+                note: note.trim(),
+                dueDate: dueDate,
+                clearDueDate: dueDate == null,
               )
-            : task)
+            : todo)
         .toList();
     notifyListeners();
-    await _persistTasks();
+    await _persistTodos();
   }
 
-  Future<TodoTask?> deleteTask(String id) async {
-    final index = _tasks.indexWhere((task) => task.id == id);
-    if (index < 0) return null;
-    final deleted = _tasks[index];
-    _tasks = [..._tasks]..removeAt(index);
+  Future<void> deleteTodo(String id) async {
+    _todos = _todos.where((todo) => todo.id != id).toList();
     notifyListeners();
-    await _persistTasks();
-    return deleted;
+    await _persistTodos();
   }
 
-  Future<void> restoreTask(TodoTask task) async {
-    if (_tasks.any((item) => item.id == task.id)) return;
-    _tasks = [task, ..._tasks];
-    _sortTasks();
-    notifyListeners();
-    await _persistTasks();
-  }
-
-  Future<void> toggleCompleted(String id) async {
-    _tasks = _tasks
-        .map((task) => task.id == id
-            ? task.copyWith(isCompleted: !task.isCompleted)
-            : task)
+  Future<void> toggleTodoDone(String id) async {
+    _todos = _todos
+        .map((todo) =>
+            todo.id == id ? todo.copyWith(isDone: !todo.isDone) : todo)
         .toList();
     notifyListeners();
-    await _persistTasks();
+    await _persistTodos();
   }
 
   Future<void> toggleTheme() async {
@@ -96,9 +96,27 @@ class TodoController extends ChangeNotifier {
     await _repository.saveDarkMode(_isDarkMode);
   }
 
-  Future<void> _persistTasks() => _repository.saveTasks(_tasks);
+  Future<void> _persistTodos() => _repository.saveTasks(_todos);
 
-  void _sortTasks() {
-    _tasks.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  String _createId() {
+    final baseId = DateTime.now().microsecondsSinceEpoch.toString();
+    var id = baseId;
+    var suffix = 1;
+    while (findTodo(id) != null) {
+      id = '$baseId-$suffix';
+      suffix++;
+    }
+    return id;
+  }
+
+  void _sortTodos() {
+    _todos.sort((a, b) {
+      final aDate = a.dueDate;
+      final bDate = b.dueDate;
+      if (aDate != null && bDate != null) return aDate.compareTo(bDate);
+      if (aDate != null) return -1;
+      if (bDate != null) return 1;
+      return a.title.compareTo(b.title);
+    });
   }
 }

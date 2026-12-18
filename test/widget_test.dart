@@ -3,20 +3,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_assignment/app.dart';
 import 'package:todo_assignment/controllers/todo_controller.dart';
 import 'package:todo_assignment/data/todo_repository.dart';
-import 'package:todo_assignment/models/todo_task.dart';
+import 'package:todo_assignment/models/todo.dart';
+import 'package:todo_assignment/screens/todo_list_screen.dart';
 
 class MemoryTodoRepository implements TodoRepository {
-  List<TodoTask> storedTasks = [];
+  List<Todo> storedTodos = [];
   bool storedDarkMode = false;
 
   @override
-  Future<List<TodoTask>> loadTasks() async => [...storedTasks];
+  Future<List<Todo>> loadTasks() async => [...storedTodos];
+
   @override
-  Future<void> saveTasks(List<TodoTask> tasks) async {
-    storedTasks = [...tasks];
+  Future<void> saveTasks(List<Todo> todos) async {
+    storedTodos = [...todos];
   }
+
   @override
   Future<bool> loadDarkMode() async => storedDarkMode;
+
   @override
   Future<void> saveDarkMode(bool isDarkMode) async {
     storedDarkMode = isDarkMode;
@@ -24,25 +28,72 @@ class MemoryTodoRepository implements TodoRepository {
 }
 
 void main() {
-  testWidgets(
-    'creates a task and navigates back to the list',
-    (tester) async {
-      final controller = TodoController(MemoryTodoRepository());
-      await controller.load();
-      await tester.pumpWidget(TodoApp(controller: controller));
+  testWidgets('creates a todo and displays its due date', (tester) async {
+    final controller = TodoController(MemoryTodoRepository());
+    await controller.load();
+    await tester.pumpWidget(TodoApp(controller: controller));
 
-      await tester.tap(find.text('New task'));
-      await tester.pumpAndSettle();
-      expect(find.text('New task'), findsOneWidget);
+    await tester.tap(find.text('Add your first todo'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Save todo'),
+      ).onPressed,
+      isNull,
+    );
 
-      await tester.enterText(find.byType(TextFormField).first, 'Review notes');
-      await tester.tap(find.text('Add task'));
-      await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Review notes');
+    await tester.tap(find.text('Choose due date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save todo'));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Review notes'), findsOneWidget);
-      expect(find.text('To do'), findsOneWidget);
-    },
-  );
+    expect(find.text('Review notes'), findsOneWidget);
+    expect(find.textContaining('Due '), findsOneWidget);
+  });
+
+  testWidgets('opens an existing todo, completes it, and deletes it',
+      (tester) async {
+    final repository = MemoryTodoRepository();
+    final controller = TodoController(repository);
+    await controller.load();
+    await controller.addTodo(title: 'Read a chapter', note: 'Before class');
+    await tester.pumpWidget(TodoApp(controller: controller));
+
+    await tester.tap(find.text('Read a chapter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Before class'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'Read two chapters',
+    );
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Read two chapters'), findsOneWidget);
+
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    expect(controller.todos.single.isDone, isTrue);
+
+    await tester.tap(find.byTooltip('Delete todo'));
+    await tester.pumpAndSettle();
+    expect(find.text('No tasks yet!'), findsOneWidget);
+  });
+
+  testWidgets('shows an error for an unknown todo id', (tester) async {
+    final controller = TodoController(MemoryTodoRepository());
+    await controller.load();
+    await tester.pumpWidget(TodoApp(controller: controller));
+
+    final context = tester.element(find.byType(TodoListScreen));
+    await Navigator.of(context).pushNamed<void>('/todo/missing-id');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Todo not found'), findsOneWidget);
+  });
 
   testWidgets('switches between light and dark theme', (tester) async {
     final controller = TodoController(MemoryTodoRepository());
@@ -60,46 +111,4 @@ void main() {
       Brightness.dark,
     );
   });
-
-  testWidgets(
-    'edits, completes, deletes, and restores a task',
-    (tester) async {
-      final controller = TodoController(MemoryTodoRepository());
-      await controller.load();
-      await tester.pumpWidget(TodoApp(controller: controller));
-
-      await tester.tap(find.text('New task'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'Read a chapter',
-      );
-      await tester.tap(find.text('Add task'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Read a chapter'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'Read two chapters',
-      );
-      await tester.tap(find.text('Save changes'));
-      await tester.pumpAndSettle();
-      expect(find.text('Read two chapters'), findsOneWidget);
-
-      await tester.tap(find.byType(Checkbox).first);
-      await tester.pumpAndSettle();
-      expect(find.text('Completed'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Task actions'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
-      await tester.pumpAndSettle();
-      expect(find.text('Undo'), findsOneWidget);
-
-      await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
-      expect(find.text('Read two chapters'), findsOneWidget);
-    },
-  );
 }

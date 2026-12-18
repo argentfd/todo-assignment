@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:todo_assignment/data/todo_repository.dart';
-import 'package:todo_assignment/models/todo_task.dart';
+import 'package:todo_assignment/models/todo.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -15,21 +15,33 @@ void main() {
     repository = SharedPreferencesTodoRepository(preferences);
   });
 
-  test('round-trips tasks and theme preference', () async {
-    final task = TodoTask(
-      id: 'task-1',
+  test('round-trips todos and theme preference', () async {
+    final todo = Todo(
+      id: 'todo-1',
       title: 'Submit assignment',
-      description: 'Review the final version',
-      isCompleted: true,
-      createdAt: DateTime.utc(2026, 12, 18),
+      note: 'Review the final version',
+      dueDate: DateTime(2026, 12, 31),
+      isDone: true,
     );
 
-    await repository.saveTasks([task]);
+    await repository.saveTasks([todo]);
     await repository.saveDarkMode(true);
 
-    final loadedTasks = await repository.loadTasks();
-    expect(loadedTasks, hasLength(1));
-    expect(loadedTasks.single.toJson(), task.toJson());
+    final loadedTodos = await repository.loadTasks();
+    expect(loadedTodos, hasLength(1));
+    expect(loadedTodos.single.toJson(), todo.toJson());
     expect(await repository.loadDarkMode(), isTrue);
+  });
+
+  test('loads saved todos from the previous task format', () async {
+    await preferences.setString(
+      'todo_tasks_v1',
+      '[{"id":"old-1","title":"Old task","description":"An old note",'
+      '"isCompleted":true,"createdAt":"2026-12-18T00:00:00.000"}]',
+    );
+
+    final loadedTodos = await repository.loadTasks();
+    expect(loadedTodos.single.note, 'An old note');
+    expect(loadedTodos.single.isDone, isTrue);
   });
 }

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'controllers/todo_controller.dart';
-import 'models/todo_task.dart';
-import 'screens/task_form_screen.dart';
+import 'screens/todo_detail_screen.dart';
 import 'screens/todo_list_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -21,28 +20,32 @@ class TodoApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: controller.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-        initialRoute: TodoListScreen.routeName,
         onGenerateRoute: (settings) {
-          switch (settings.name) {
-            case TodoListScreen.routeName:
-              return MaterialPageRoute<void>(
-                builder: (_) => TodoListScreen(controller: controller),
-                settings: settings,
-              );
-            case TaskFormScreen.routeName:
-              final task = settings.arguments as TodoTask?;
-              return MaterialPageRoute<void>(
-                builder: (_) => TaskFormScreen(
-                  controller: controller,
-                  task: task,
-                ),
-                settings: settings,
-              );
-            default:
-              return MaterialPageRoute<void>(
-                builder: (_) => TodoListScreen(controller: controller),
-              );
+          final route = Uri.tryParse(settings.name ?? '/');
+          final segments = route?.pathSegments ?? const <String>[];
+
+          if (settings.name == '/' || segments.isEmpty) {
+            return MaterialPageRoute<void>(
+              builder: (_) => TodoListScreen(controller: controller),
+              settings: settings,
+            );
           }
+
+          if (segments.length == 2 && segments.first == 'todo') {
+            final id = segments[1] == 'new' ? null : segments[1];
+            return MaterialPageRoute<void>(
+              builder: (_) => TodoDetailScreen(
+                controller: controller,
+                todoId: id,
+              ),
+              settings: settings,
+            );
+          }
+
+          return MaterialPageRoute<void>(
+            builder: (_) => TodoListScreen(controller: controller),
+            settings: settings,
+          );
         },
       ),
     );

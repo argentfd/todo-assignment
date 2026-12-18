@@ -1,18 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_assignment/controllers/todo_controller.dart';
 import 'package:todo_assignment/data/todo_repository.dart';
-import 'package:todo_assignment/models/todo_task.dart';
+import 'package:todo_assignment/models/todo.dart';
 
 class MemoryTodoRepository implements TodoRepository {
-  List<TodoTask> storedTasks = [];
+  List<Todo> storedTodos = [];
   bool storedDarkMode = false;
 
   @override
-  Future<List<TodoTask>> loadTasks() async => [...storedTasks];
+  Future<List<Todo>> loadTasks() async => [...storedTodos];
 
   @override
-  Future<void> saveTasks(List<TodoTask> tasks) async {
-    storedTasks = [...tasks];
+  Future<void> saveTasks(List<Todo> todos) async {
+    storedTodos = [...todos];
   }
 
   @override
@@ -34,34 +34,40 @@ void main() {
     await controller.load();
   });
 
-  test('adds a trimmed task and persists it', () async {
-    await controller.addTask(
+  test('adds a trimmed todo and persists its note and due date', () async {
+    final dueDate = DateTime(2026, 12, 31);
+    await controller.addTodo(
       title: '  Plan the week  ',
-      description: ' Notes ',
+      note: ' Notes ',
+      dueDate: dueDate,
     );
-    expect(controller.tasks.single.title, 'Plan the week');
-    expect(controller.tasks.single.description, 'Notes');
-    expect(repository.storedTasks, controller.tasks);
+
+    expect(controller.todos.single.title, 'Plan the week');
+    expect(controller.todos.single.note, 'Notes');
+    expect(controller.todos.single.dueDate, dueDate);
+    expect(repository.storedTodos, controller.todos);
   });
 
   test('rejects an empty title', () async {
     await expectLater(
-      controller.addTask(title: '   '),
+      controller.addTodo(title: '   '),
       throwsA(isA<ArgumentError>()),
     );
   });
 
-  test('edits, completes, deletes and restores a task', () async {
-    await controller.addTask(title: 'Draft');
-    final task = controller.tasks.single;
-    await controller.updateTask(task.id, title: 'Draft report');
-    await controller.toggleCompleted(task.id);
+  test('edits, completes, and deletes a todo', () async {
+    await controller.addTodo(title: 'Draft');
+    final todo = controller.todos.single;
+    await controller.updateTodo(todo.id, title: 'Draft report', note: 'First');
+    await controller.toggleTodoDone(todo.id);
+
     expect(controller.completedCount, 1);
-    final deleted = await controller.deleteTask(task.id);
-    expect(controller.tasks, isEmpty);
-    await controller.restoreTask(deleted!);
-    expect(controller.tasks.single.title, 'Draft report');
-    expect(controller.tasks.single.isCompleted, isTrue);
+    expect(controller.findTodo(todo.id)?.title, 'Draft report');
+    expect(controller.findTodo(todo.id)?.note, 'First');
+
+    await controller.deleteTodo(todo.id);
+    expect(controller.todos, isEmpty);
+    expect(controller.findTodo(todo.id), isNull);
   });
 
   test('persists the selected theme', () async {

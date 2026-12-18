@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../controllers/todo_controller.dart';
-import '../models/todo_task.dart';
-import '../widgets/task_tile.dart';
-import 'task_form_screen.dart';
+import '../models/todo.dart';
+import '../widgets/todo_item.dart';
 
 class TodoListScreen extends StatefulWidget {
   const TodoListScreen({super.key, required this.controller});
 
-  static const routeName = '/';
   final TodoController controller;
 
   @override
@@ -16,21 +14,60 @@ class TodoListScreen extends StatefulWidget {
 }
 
 class _TodoListScreenState extends State<TodoListScreen> {
-  final Set<String> _removingTaskIds = {};
+  final _listKey = GlobalKey<AnimatedListState>();
+  late List<Todo> _todos;
 
   TodoController get controller => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _todos = [...controller.todos];
+    controller.addListener(_syncTodos);
+  }
+
+  @override
+  void dispose() {
+    controller.removeListener(_syncTodos);
+    super.dispose();
+  }
+
+  void _syncTodos() {
+    final latestTodos = controller.todos;
+    setState(() {
+      for (var index = _todos.length - 1; index >= 0; index--) {
+        final todo = _todos[index];
+        if (latestTodos.any((item) => item.id == todo.id)) continue;
+        _todos.removeAt(index);
+        _listKey.currentState?.removeItem(
+          index,
+          (context, animation) => _animatedItem(
+            todo,
+            animation,
+            onToggle: () {},
+            onOpen: () {},
+            onDelete: () {},
+          ),
+        );
+      }
+
+      for (var index = 0; index < latestTodos.length; index++) {
+        final todo = latestTodos[index];
+        if (index < _todos.length && _todos[index].id == todo.id) {
+          _todos[index] = todo;
+        } else {
+          _todos.insert(index, todo);
+          _listKey.currentState?.insertItem(index);
+        }
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
-          children: [
-            Icon(Icons.check_circle_outline_rounded),
-            SizedBox(width: 10),
-            Text('Daymark'),
-          ],
-        ),
+        title: const Text('My Todos'),
         actions: [
           IconButton(
             tooltip: controller.isDarkMode
@@ -41,208 +78,82 @@ class _TodoListScreenState extends State<TodoListScreen> {
                 ? Icons.light_mode_rounded
                 : Icons.dark_mode_rounded),
           ),
-          const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final horizontal = constraints.maxWidth > 600 ? 48.0 : 20.0;
-            return CustomScrollView(
-              key: const PageStorageKey('todo-list'),
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(horizontal, 22, horizontal, 18),
-                  sliver: SliverToBoxAdapter(
-                    child: _Header(controller: controller),
-                  ),
-                ),
-                if (controller.tasks.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _EmptyState(onAdd: () => _openForm(context)),
-                  )
-                else ...[
-                  _section(
-                    context,
-                    title: 'To do',
-                    count: controller.pendingCount,
-                    tasks: controller.tasks
-                        .where((task) => !task.isCompleted)
-                        .toList(),
-                    horizontal: horizontal,
-                  ),
-                  if (controller.completedCount > 0)
-                    _section(
-                      context,
-                      title: 'Completed',
-                      count: controller.completedCount,
-                      tasks: controller.tasks
-                          .where((task) => task.isCompleted)
-                          .toList(),
-                      horizontal: horizontal,
-                    ),
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: MediaQuery.paddingOf(context).bottom + 96,
-                    ),
-                  ),
-                ],
-              ],
-            );
-          },
+        child: Stack(
+          children: [
+            AnimatedList(
+              key: _listKey,
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
+              initialItemCount: _todos.length,
+              itemBuilder: (context, index, animation) {
+                final todo = _todos[index];
+                return _animatedItem(
+                  todo,
+                  animation,
+                  onToggle: () => controller.toggleTodoDone(todo.id),
+                  onOpen: () => _openTodo(context, todo.id),
+                  onDelete: () => _deleteTodo(context, todo),
+                );
+              },
+            ),
+            if (_todos.isEmpty)
+              _EmptyState(onAdd: () => _openTodo(context)),
+          ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(context),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('New task'),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Add todo',
+        onPressed: () => _openTodo(context),
+        child: const Icon(Icons.add),
       ),
     );
   }
 
-  Widget _section(
-    BuildContext context, {
-    required String title,
-    required int count,
-    required List<TodoTask> tasks,
-    required double horizontal,
+  Widget _animatedItem(
+    Todo todo,
+    Animation<double> animation, {
+    required VoidCallback onToggle,
+    required VoidCallback onOpen,
+    required VoidCallback onDelete,
   }) {
-    if (tasks.isEmpty) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
-    }
-    return SliverPadding(
-      padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 0),
-      sliver: SliverMainAxisGroup(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  Text(title, style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(width: 9),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text('$count'),
-                  ),
-                ],
-              ),
-            ),
+    return SizeTransition(
+      sizeFactor: animation,
+      child: FadeTransition(
+        opacity: animation,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: TodoItem(
+            key: ValueKey(todo.id),
+            todo: todo,
+            onToggle: onToggle,
+            onOpen: onOpen,
+            onDelete: onDelete,
           ),
-          SliverList.builder(
-            itemCount: tasks.length,
-            itemBuilder: (context, index) {
-              final task = tasks[index];
-              return Padding(
-                key: ValueKey(task.id),
-                padding: const EdgeInsets.only(bottom: 10),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  reverseDuration: const Duration(milliseconds: 160),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, animation) => SizeTransition(
-                    sizeFactor: animation,
-                    axisAlignment: -1,
-                    child: FadeTransition(opacity: animation, child: child),
-                  ),
-                  child: _removingTaskIds.contains(task.id)
-                      ? SizedBox.shrink(key: ValueKey('removing-${task.id}'))
-                      : TaskTile(
-                          key: ValueKey('task-${task.id}'),
-                          task: task,
-                          onToggle: () => controller.toggleCompleted(task.id),
-                          onEdit: () => _openForm(context, task),
-                          onDelete: () => _delete(context, task),
-                        ),
-                  ),
-              );
-            },
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Future<void> _openForm(BuildContext context, [TodoTask? task]) async {
+  Future<void> _openTodo(BuildContext context, [String? id]) async {
     await Navigator.of(context).pushNamed<void>(
-      TaskFormScreen.routeName,
-      arguments: task,
+      id == null ? '/todo/new' : '/todo/$id',
     );
   }
 
-  Future<void> _delete(BuildContext context, TodoTask task) async {
-    if (_removingTaskIds.contains(task.id)) return;
-    setState(() => _removingTaskIds.add(task.id));
-    await Future<void>.delayed(const Duration(milliseconds: 220));
-    if (!mounted) return;
-    final deleted = await controller.deleteTask(task.id);
-    if (mounted) setState(() => _removingTaskIds.remove(task.id));
-    if (deleted == null || !context.mounted) return;
+  Future<void> _deleteTodo(BuildContext context, Todo todo) async {
+    await controller.deleteTodo(todo.id);
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('“${task.title}” deleted'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => controller.restoreTask(deleted),
-          ),
-        ),
-      );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.controller});
-  final TodoController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final total = controller.pendingCount + controller.completedCount;
-    final progress = total == 0 ? 0.0 : controller.completedCount / total;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('A little more focused.', style: theme.textTheme.headlineMedium),
-        const SizedBox(height: 8),
-        Text(
-          total == 0
-              ? 'Make room for what matters today.'
-              : '${controller.pendingCount} '
-                  '${controller.pendingCount == 1 ? 'task' : 'tasks'} left · '
-                  '${controller.completedCount} done',
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        if (total > 0) ...[
-          const SizedBox(height: 18),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 7,
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            ),
-          ),
-        ],
-      ],
-    );
+      ..showSnackBar(SnackBar(content: Text('"${todo.title}" deleted')));
   }
 }
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.onAdd});
+
   final VoidCallback onAdd;
 
   @override
@@ -254,23 +165,23 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.spa_outlined, size: 54, color: colors.primary),
-            const SizedBox(height: 16),
+            Icon(Icons.checklist_rounded, size: 58, color: colors.primary),
+            const SizedBox(height: 18),
             Text(
-              'Your list is clear',
+              'No tasks yet!',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             Text(
-              'Add a task when something comes to mind.',
+              'Add a todo to get started.',
               textAlign: TextAlign.center,
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
-            OutlinedButton.icon(
+            FilledButton.icon(
               onPressed: onAdd,
               icon: const Icon(Icons.add),
-              label: const Text('Add your first task'),
+              label: const Text('Add your first todo'),
             ),
           ],
         ),

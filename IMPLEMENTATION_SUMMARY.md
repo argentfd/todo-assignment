@@ -1,7 +1,14 @@
 # Implementation summary
 
-Daymark is a two-screen Flutter Todo app. The list screen groups pending and completed tasks, shows progress, and exposes theme switching. The second screen is a validated add/edit form with an optional description. Task actions include completion toggling, editing, deletion, and a snackbar Undo action.
+Daymark Todo is a two-screen Flutter app. The list screen shows todos with
+completion checkboxes, optional due dates, and delete actions. The detail screen
+creates or edits a todo's title, optional note, and optional due date.
 
-`TodoController` owns observable app state and persists tasks plus the theme preference through a small repository backed by `shared_preferences`. The app uses Material 3 light/dark themes and named routes. Tests cover core controller behavior and key widget flows. GitHub Actions is configured to check formatting, run static analysis, and execute the test suite.
+Todos use the `/`, `/todo/new`, and `/todo/:id` routes. Invalid IDs show
+“Todo not found”. A `ChangeNotifier` controller keeps the app state available
+while navigating, and `shared_preferences` saves todos and the theme setting
+locally. The app also includes light and dark Material 3 themes, animated list
+changes, and tests for state, persistence, and the main widget flows.
 
-The current environment has no Flutter or Dart command available, so formatting, analysis, tests, and device execution could not be verified here. GitHub Actions is configured to generate mobile runners in its temporary checkout, run the checks, build an Android debug APK, and upload it as a downloadable artifact after a workflow run. No project commit or push has been made.
+GitHub Actions runs formatting, analysis, tests, and an Android debug build.
+The workflow generates the platform runner files in its temporary checkout.
